@@ -119,7 +119,7 @@ export function useInstructorAuth() {
       provider: 'google',
       options: {
         scopes: 'https://www.googleapis.com/auth/calendar.readonly',
-        queryParams: { access_type: 'offline', prompt: 'consent' },
+        queryParams: { access_type: 'offline', prompt: 'select_account' },
       },
     });
     if (error) setAuthError(error.message);
