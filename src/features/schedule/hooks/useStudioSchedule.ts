@@ -123,59 +123,68 @@ export function useStudioSchedule(params: {
 
   const updateAttendance = useCallback(
     async (eventRow: CalendarEventRow, status: AttendanceStatus) => {
-      const noteRecord = eventRow.session_notes[0];
-      if (!noteRecord || !instructorId) return;
+      if (!instructorId) return;
+      const existingNote = eventRow.session_notes[0];
 
-      const previousEvents = events;
-      setEvents((prev) =>
-        prev.map((ev) =>
-          ev.id === eventRow.id
-            ? { ...ev, session_notes: [{ ...noteRecord, attendance_status: status }] }
-            : ev
-        )
-      );
-
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('session_notes')
-        .update({
-          attendance_status: status,
-          instructor_id: instructorId,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', noteRecord.id);
+        .upsert(
+          {
+            calendar_event_id: eventRow.id,
+            student_id: eventRow.students.id,
+            instructor_id: instructorId,
+            attendance_status: status,
+            note_text: existingNote?.note_text ?? null,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'calendar_event_id' }
+        )
+        .select()
+        .single();
 
       if (error) {
-        setEvents(previousEvents);
-        setScheduleError('Não foi possível guardar a presença. Tenta novamente.');
+        setScheduleError(`Erro ao guardar presença: ${error.message}`);
+        return;
       }
+
+      setEvents((prev) =>
+        prev.map((ev) =>
+          ev.id === eventRow.id ? { ...ev, session_notes: [data as any] } : ev
+        )
+      );
     },
-    [events, instructorId]
+    [instructorId]
   );
 
   const saveSessionNote = useCallback(
     async (eventRow: CalendarEventRow, text: string): Promise<boolean> => {
-      const noteRecord = eventRow.session_notes[0];
-      if (!noteRecord || !instructorId) return false;
+      if (!instructorId) return false;
+      const existingNote = eventRow.session_notes[0];
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('session_notes')
-        .update({
-          note_text: text,
-          instructor_id: instructorId,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', noteRecord.id);
+        .upsert(
+          {
+            calendar_event_id: eventRow.id,
+            student_id: eventRow.students.id,
+            instructor_id: instructorId,
+            attendance_status: existingNote?.attendance_status ?? 'pending',
+            note_text: text,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'calendar_event_id' }
+        )
+        .select()
+        .single();
 
       if (error) {
-        setScheduleError('Erro ao guardar a observação da sessão.');
+        setScheduleError(`Erro ao guardar observação: ${error.message}`);
         return false;
       }
 
       setEvents((prev) =>
         prev.map((ev) =>
-          ev.id === eventRow.id
-            ? { ...ev, session_notes: [{ ...noteRecord, note_text: text }] }
-            : ev
+          ev.id === eventRow.id ? { ...ev, session_notes: [data as any] } : ev
         )
       );
       return true;

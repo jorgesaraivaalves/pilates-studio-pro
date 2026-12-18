@@ -67,12 +67,10 @@ export async function syncSelectedCalendar(params: {
   let cancelledCount = 0;
 
   for (const item of items) {
-    if (!item.start?.dateTime || !item.end?.dateTime) continue;
-
-    const studentName = (item.summary ?? 'Aluno sem nome').trim();
+   
     const isCancelled = item.status === 'cancelled';
 
-    if (isCancelled) {
+   if (isCancelled) {
       const { error: cancelError } = await supabase
         .from('calendar_events')
         .update({ status: 'cancelled', last_synced_at: new Date().toISOString() })
@@ -82,6 +80,12 @@ export async function syncSelectedCalendar(params: {
       if (!cancelError) cancelledCount++;
       continue;
     }
+
+    if (!item.start?.dateTime || !item.end?.dateTime) continue;
+
+    const studentName = (item.summary ?? 'Aluno sem nome').trim();
+
+    
 
     const normalized = studentName.toLowerCase();
     const { data: existingStudent, error: fetchStudentError } = await supabase
