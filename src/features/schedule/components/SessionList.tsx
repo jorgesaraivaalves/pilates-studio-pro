@@ -121,14 +121,24 @@ export function SessionList({
                 )}
 
                 <div className="flex flex-wrap gap-1.5">
-                  {activeStudents.map((st) => (
-                    <span
-                      key={st.id}
-                      className="text-xs px-2 py-0.5 rounded-md bg-stoneBg text-slateMuted"
-                    >
-                      {st.students.full_name}
-                    </span>
-                  ))}
+                  {activeStudents.map((st) => {
+                    const status = st.session_notes[0]?.attendance_status ?? 'pending';
+                    const pebbleClass =
+                      status === 'present'
+                        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                        : status === 'absent'
+                          ? 'bg-red-100 text-red-900 border-red-300'
+                          : 'bg-stoneBg text-slateMuted border-linenBorder';
+
+                    return (
+                      <span
+                        key={st.id}
+                        className={`text-xs px-2.5 py-0.5 rounded-full border font-medium ${pebbleClass}`}
+                      >
+                        {st.students.full_name}
+                      </span>
+                    );
+                  })}
                 </div>
               </button>
             );
