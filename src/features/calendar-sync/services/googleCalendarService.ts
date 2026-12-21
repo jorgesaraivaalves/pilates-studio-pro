@@ -34,6 +34,7 @@ export async function listAvailableCalendars(
       summary: string;
       primary?: boolean;
       backgroundColor?: string;
+      accessRole?: string;
     }>;
   };
 
@@ -42,6 +43,7 @@ export async function listAvailableCalendars(
     summary: item.summary,
     primary: Boolean(item.primary),
     backgroundColor: item.backgroundColor,
+    accessRole: item.accessRole ?? 'reader',
   }));
 }
 
