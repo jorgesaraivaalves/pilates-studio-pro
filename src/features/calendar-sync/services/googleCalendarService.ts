@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabaseClient';
+import type { GoogleCalendarOption } from '../../../types/googleCalendar';
 
 interface GoogleCalendarEventItem {
   id: string;
@@ -6,6 +7,42 @@ interface GoogleCalendarEventItem {
   summary?: string;
   start?: { dateTime?: string; date?: string };
   end?: { dateTime?: string; date?: string };
+}
+
+export async function listAvailableCalendars(
+  providerToken: string
+): Promise<GoogleCalendarOption[]> {
+  const response = await fetch(
+    'https://www.googleapis.com/calendar/v3/users/me/calendarList',
+    {
+      headers: {
+        Authorization: `Bearer ${providerToken}`,
+      },
+    }
+  );
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error('Token Google expirado. Clica em Reautenticar.');
+    }
+    throw new Error('Não foi possível listar os calendários Google.');
+  }
+
+  const data = (await response.json()) as {
+    items?: Array<{
+      id: string;
+      summary: string;
+      primary?: boolean;
+      backgroundColor?: string;
+    }>;
+  };
+
+  return (data.items ?? []).map((item) => ({
+    id: item.id,
+    summary: item.summary,
+    primary: Boolean(item.primary),
+    backgroundColor: item.backgroundColor,
+  }));
 }
 
 export async function syncSelectedCalendar(params: {
