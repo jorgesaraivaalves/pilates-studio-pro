@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, RefreshCw, Settings } from 'lucide-react';
+import { ChevronLeft, MessageCircle, RefreshCw, Settings } from 'lucide-react';
 import { useInstructorAuth } from './features/auth/hooks/useInstructorAuth';
 import { LoginScreen } from './features/auth/components/LoginScreen';
 import { CalendarSettingsModal } from './features/auth/components/CalendarSettingsModal';
@@ -108,6 +108,32 @@ export default function App() {
     setStudentHistory(history);
   };
 
+  const handleShareWhatsApp = (sessionToShare: typeof activeSession) => {
+    if (!sessionToShare) return;
+
+    const dateLabel = formatDateHeader(selectedDate);
+    const timeLabel = `${formatTime(sessionToShare.start)} – ${formatTime(sessionToShare.end)}`;
+
+    const lines = sessionToShare.items
+      .filter((item) => item.status === 'confirmed')
+      .map((item) => {
+        const status = item.session_notes[0]?.attendance_status ?? 'pending';
+        const icon =
+          status === 'present' ? '✅ Presente' : status === 'absent' ? '❌ Falta' : '⏳ Pendente';
+        return `• ${item.students.full_name}: ${icon}`;
+      });
+
+    const message = [
+      `*Pilates Studio Pro — Resumo da Aula*`,
+      `📅 ${dateLabel} | ${timeLabel}`,
+      '',
+      ...lines,
+    ].join('\n');
+
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+  };
+
   return (
     <div className="min-h-screen bg-charcoal flex justify-center">
       <div className="w-full max-w-[430px] bg-stoneBg min-h-screen flex flex-col relative text-charcoal shadow-2xl">
@@ -201,6 +227,15 @@ export default function App() {
                   </p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => handleShareWhatsApp(activeSession)}
+                className="w-full h-11 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-sm active:scale-[0.99] transition"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                Partilhar Resumo no WhatsApp
+              </button>
 
               <div className="space-y-3">
                 {activeSession.items.map((item) => (
