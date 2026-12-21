@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Check, FileText, ShieldAlert, User, X } from 'lucide-react';
 import type {
   AttendanceStatus,
@@ -33,6 +33,10 @@ export function StudentSessionCard({
   const [draftNote, setDraftNote] = useState(note?.note_text ?? '');
   const [isSavingNote, setIsSavingNote] = useState(false);
   const [savedFeedback, setSavedFeedback] = useState(false);
+
+  useEffect(() => {
+    setDraftNote(note?.note_text ?? '');
+  }, [note?.note_text]);
 
   const handleSave = async () => {
     if (draftNote === (note?.note_text ?? '') || isSavingNote) return;

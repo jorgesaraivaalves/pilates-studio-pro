@@ -52,7 +52,16 @@ export function useStudioSchedule(params: {
       return;
     }
 
-    setEvents((data ?? []) as unknown as CalendarEventRow[]);
+    const normalizedEvents = ((data ?? []) as any[]).map((ev) => ({
+      ...ev,
+      session_notes: Array.isArray(ev.session_notes)
+        ? ev.session_notes
+        : ev.session_notes
+          ? [ev.session_notes]
+          : [],
+    }));
+
+    setEvents(normalizedEvents as CalendarEventRow[]);
   }, []);
 
   useEffect(() => {
